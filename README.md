@@ -59,7 +59,66 @@ Options:
 
 Example scenes in `scenes/`: `cover.yaml`, `cylinders.yaml`, `metal.yaml`, `reflect_refract.yaml`, `refraction.yaml`, `shadow_puppets.yaml`, `table.yaml`, `textures.yaml`, and `three_sphere_scene.yaml`.
 
-> **YAML Scene Schema Scope:** The YAML loader supports `camera`, `light`, `plane`, `sphere`, `cube`, `cylinder`, `cone`, transforms (`translate`, `scale`, `rotate-x/y/z`, `shear`), named `define` / `extend` inheritance, 3D patterns (`stripes`, `gradient`, `rings`, `checkers`), and UV texture maps (`planar`, `spherical`, `cylindrical`, `cube` with `checkers`, `align_check`, `image`). Additional library primitives (`Triangle`, `Group` BVH, `ConstructiveSolidGeometry`, `ComplexPattern`) are available directly via the `@bun-tracer/ray-tracer` TypeScript API.
+> **YAML Scene Schema Scope:** Additional library primitives (`Triangle`, `Group` BVH, `ConstructiveSolidGeometry`, `ComplexPattern`) are available directly via the `@bun-tracer/ray-tracer` TypeScript API and are not yet exposed in the YAML scene schema.
+
+## Scene Files
+
+Scenes use the YAML format from the book: a list of entries that either `add` something to the scene or `define` a reusable material, transform, or color.
+
+```yaml
+- add: camera
+  width: 800
+  height: 600
+  field-of-view: 1.05
+  from: [0, 1.5, -5]
+  to: [0, 1, 0]
+  up: [0, 1, 0]
+
+- add: light
+  at: [-10, 10, -10]
+  intensity: [1, 1, 1]
+
+- define: glass-material
+  value:
+    color: [0.1, 0.1, 0.1]
+    transparency: 0.9
+    refractive-index: 1.5
+    reflective: 0.9
+
+- add: plane
+  material:
+    pattern:
+      type: checkers
+      colors: [[1, 1, 1], [0, 0, 0]]
+
+- add: sphere
+  material: glass-material
+  transform:
+    - [scale, 0.5, 0.5, 0.5]
+    - [translate, 0, 1, 0]
+```
+
+- **Shapes:** `plane`, `sphere`, `cube`, and `cylinder`/`cone` (with optional `min`, `max`, `closed`). Any shape can set `shadow: false`.
+- **Transforms** apply in list order: `scale`, `translate` (x, y, z), `rotate-x`/`-y`/`-z` (radians), `shear` (xy, xz, yx, yz, zx, zy), or the name of a defined transform.
+- **Materials:** `color`, `pattern`, `ambient`, `diffuse`, `specular`, `shininess`, `reflective`, `transparency`, `refractive-index`, `casts-shadow`. A defined or inline material can `extend` another defined material.
+- **Patterns:** `stripes`, `gradient`, `rings`, `checkers`, each with two `colors` and an optional `transform`.
+- **Texture maps:** `type: map` with a `mapping` (`planar`, `spherical`, `cylindrical`), an optional `transform`, and a `uv_pattern`:
+  - `checkers` with `width`, `height`, and two `colors`;
+  - `align_check` with `colors` `main`, `ul`, `ur`, `bl`, `br`;
+  - `image` with a PNG or JPEG `file`, relative to the scene file.
+
+  `mapping: cube` takes one UV pattern per face instead: `left`, `front` (+z), `right`, `back`, `up`, and `down`. As in the book, faces are upright when seen from inside the cube (a skybox), so from outside they appear mirrored.
+
+  ```yaml
+  pattern:
+    type: map
+    mapping: spherical
+    uv_pattern:
+      type: image
+      file: textures/earth.png
+  ```
+
+More examples are in [`scenes/`](scenes).
 
 ## Performance: `bun compile` (AOT) vs `bun run` (JIT)
 
@@ -136,6 +195,8 @@ scripts\bench.cmd --jit
 bun run scripts/compare-renders.ts --scene scenes/cover.yaml --width 640 --height 640 --runs 5 --mode parallel
 ```
 
+Contributor and AI-agent guidelines — Bun AOT rules, code conventions, testing, and benchmarking — are in [AGENTS.md](AGENTS.md).
+
 ## Workspace Architecture
 
 ```text
@@ -166,3 +227,11 @@ bun-tracer/
 ![Three sphere scene](rendered_images/three_sphere_scene.png)
 
 ![Shadow puppets scene](rendered_images/shadow_puppets.png)
+
+## Related Implementations
+
+| Repository                                                                      | Language / Runtime   | Highlights                                                                           |
+| ------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------ |
+| [ray-tracer-challenge-rs](https://github.com/przemo199/ray-tracer-challenge-rs) | Rust                 | Const-generic matrices, extensible trait objects, `rayon` parallelism, zero `unsafe` |
+| [k-tracer](https://github.com/przemo199/k-tracer)                               | Kotlin / JVM         | Kotlin Toolchain, value classes, BVH `Group` & CSG, JMH benchmarks                   |
+| **bun-tracer** _(this repo)_                                                    | TypeScript / Bun AOT | `bun compile` AOT optimization, `SharedArrayBuffer` workers, BVH `Group` & CSG       |
