@@ -1,0 +1,45 @@
+# Deny everything by default; only explicitly allowlisted paths are tracked.
+*
+!*/
+
+# Root configuration & documentation
+!/.gitattributes
+!/.gitignore
+!/AGENTS.md
+!/CLAUDE.md
+!/README.md
+!/bun.lock
+!/bunfig.toml
+!/oxlint.json
+!/package.json
+!/tsconfig.base.json
+!/tsconfig.json
+
+# Tracked source, test, benchmark, scene, script, and CI files
+!packages/*/package.json
+!packages/*/tsconfig.json
+!packages/**/*.ts
+!packages/cli/test/golden/*.png
+!benchmarks/package.json
+!benchmarks/tsconfig.json
+!benchmarks/**/*.ts
+!scenes/*.yaml
+!scenes/textures/*.png
+!scenes/textures/*.jpg
+!rendered_images/*.png
+!scripts/*.cmd
+!scripts/*.sh
+!scripts/*.ts
+!scripts/tsconfig.json
+!.github/workflows/*.yml
+!.github/workflows/*.yaml
+
+# Always ignore dependencies, generated outputs, and test failure renders
+**/node_modules/
+**/node_modules/**
+**/dist/
+**/dist/**
+**/out/
+**/out/**
+.benchmarks/
+.benchmarks/**

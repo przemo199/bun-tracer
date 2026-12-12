@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  verify:
+    name: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun (canary)
+        uses: oven-sh/setup-bun@v2
+        with:
+          # bun compile (AOT), bun test --aot, bun check, and bun fmt require Bun canary
+          bun-version: canary
+
+      - name: Print Bun version
+        shell: bash
+        run: |
+          bun --version
+          bun --revision
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Format check
+        run: bun run fmt:check
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Type-check
+        run: bun run check
+
+      - name: Unit, e2e, and golden tests (JIT)
+        run: bun test
+
+      - name: Unit, e2e, and golden tests (AOT)
+        run: bun run test:aot
+
+      - name: Upload golden failure renders
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures-${{ matrix.os }}
+          path: out/golden-failures/
+          if-no-files-found: ignore
+
+      - name: Build AOT and JIT standalone CLI binaries
+        shell: bash
+        run: |
+          mkdir -p out
+          bun run build:aot
+          bun run build:jit
+
+      - name: Smoke test AOT and JIT CLI binaries (serial, parallel, PNG and PPM)
+        shell: bash
+        run: |
+          mkdir -p out/ci-smoke
+          bun -e '
+            import { isMap, isSeq, parseDocument } from "yaml";
+            const doc = parseDocument(await Bun.file("scenes/cover.yaml").text());
+            if (doc.errors.length > 0) {
+              throw new Error(doc.errors[0]?.message ?? "YAML parse error");
+            }
+            let updatedCamera = false;
+            if (isSeq(doc.contents)) {
+              for (const item of doc.contents.items) {
+                if (isMap(item) && item.get("add") === "camera") {
+                  item.set("width", 80);
+                  item.set("height", 80);
+                  updatedCamera = true;
+                }
+              }
+            }
+            if (!updatedCamera) {
+              throw new Error("Could not find camera entry in scenes/cover.yaml");
+            }
+            await Bun.write("out/ci-smoke/cover-80.yaml", doc.toString());
+          '
+          BIN=./out/bun-tracer
+          JIT_BIN=./out/bun-tracer-jit
+          if [ -f ./out/bun-tracer.exe ]; then
+            BIN=./out/bun-tracer.exe
+            JIT_BIN=./out/bun-tracer-jit.exe
+          fi
+          "$BIN" out/ci-smoke/cover-80.yaml out/ci-smoke/serial.png -r serial -q
+          "$BIN" out/ci-smoke/cover-80.yaml out/ci-smoke/parallel.png -r parallel -q
+          "$JIT_BIN" out/ci-smoke/cover-80.yaml out/ci-smoke/jit.png -r parallel -q
+          "$BIN" out/ci-smoke/cover-80.yaml out/ci-smoke/serial.ppm -r serial -q
+          cmp out/ci-smoke/serial.png out/ci-smoke/parallel.png
+          cmp out/ci-smoke/serial.png out/ci-smoke/jit.png
+          test "$(head -n 3 out/ci-smoke/serial.ppm | tr -d '\r' | paste -sd ' ' -)" = "P3 80 80 255"
+
+      - name: Smoke test benchmarks (JIT and AOT)
+        shell: bash
+        run: |
+          bun run bench -- --smoke
+          bun run bench:compile
+          BENCH_BIN=./out/bun-tracer-bench
+          if [ -f ./out/bun-tracer-bench.exe ]; then
+            BENCH_BIN=./out/bun-tracer-bench.exe
+          fi
+          "$BENCH_BIN" --smoke

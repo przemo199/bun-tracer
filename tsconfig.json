@@ -1,0 +1,9 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/ray-tracer" },
+    { "path": "./packages/cli" },
+    { "path": "./benchmarks" },
+    { "path": "./scripts" }
+  ]
+}

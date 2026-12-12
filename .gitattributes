@@ -1,0 +1,6 @@
+# Enforce LF line endings across all platforms so `bun fmt --check` stays consistent on Windows CI.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary

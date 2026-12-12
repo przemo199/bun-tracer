@@ -1,0 +1,36 @@
+{
+  "name": "bun-tracer",
+  "version": "0.1.0",
+  "description": "TypeScript + Bun AOT implementation of Jamis Buck's The Ray Tracer Challenge",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/przemo199/bun-tracer.git"
+  },
+  "homepage": "https://github.com/przemo199/bun-tracer#readme",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "benchmarks"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "test:aot": "bun test --aot",
+    "check": "bun check -b",
+    "fmt": "bun fmt",
+    "fmt:check": "bun fmt --check",
+    "lint": "bunx --bun oxlint --config oxlint.json packages benchmarks scripts",
+    "render": "bun run packages/cli/src/main.ts",
+    "build:aot": "bun compile --outfile=out/bun-tracer packages/cli/src/main.ts packages/cli/src/render-worker.ts",
+    "build:explain": "bun compile --explain --outfile=out/bun-tracer packages/cli/src/main.ts packages/cli/src/render-worker.ts",
+    "build:jit": "bun build --compile --outfile=out/bun-tracer-jit packages/cli/src/main.ts packages/cli/src/render-worker.ts",
+    "bench": "bun run benchmarks/src/main.ts",
+    "bench:compile": "bun compile --outfile=out/bun-tracer-bench benchmarks/src/main.ts",
+    "bench:explain": "bun compile --explain --outfile=out/bun-tracer-bench benchmarks/src/main.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "oxlint": "^1.97.0",
+    "yaml": "^2.9.1"
+  }
+}

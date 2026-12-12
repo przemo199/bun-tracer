@@ -1,0 +1,14 @@
+{
+  "name": "@bun-tracer/ray-tracer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./worker": "./src/parallel/render-worker.ts"
+  },
+  "dependencies": {
+    "fast-png": "^8.0.0",
+    "jpeg-js": "^0.4.4"
+  }
+}

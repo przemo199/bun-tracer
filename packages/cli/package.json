@@ -1,0 +1,19 @@
+{
+  "name": "@bun-tracer/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "bun-tracer": "./src/main.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@bun-tracer/ray-tracer": "workspace:*",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "fast-png": "^8.0.0"
+  }
+}
